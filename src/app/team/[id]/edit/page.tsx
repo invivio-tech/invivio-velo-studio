@@ -34,6 +34,8 @@ const formSchema = z.object({
   birthDate: z.string().optional(),
   address: z.string().optional(),
   photoURL: z.string().optional(),
+  agendaConsultar: z.boolean(),
+  agendaIncluirTelefone: z.boolean(),
 });
 
 type UserManagementFormValues = z.infer<typeof formSchema>;
@@ -72,6 +74,8 @@ export default function EditUserPage() {
       birthDate: '',
       address: '',
       photoURL: '',
+      agendaConsultar: true,
+      agendaIncluirTelefone: false,
     },
   });
 
@@ -91,11 +95,15 @@ export default function EditUserPage() {
         birthDate: user.birthDate || '',
         address: user.address || '',
         photoURL: user.photoURL || '',
+        agendaConsultar: user.agendaWhatsapp?.consultar !== false,
+        agendaIncluirTelefone: user.agendaWhatsapp?.incluirTelefoneCliente === true,
       });
     }
   }, [user, form]);
 
   const watchedRole = form.watch('role');
+  const watchedPhone = form.watch('phoneNumber');
+  const watchedAgendaConsultar = form.watch('agendaConsultar');
 
   async function onSubmit(values: UserManagementFormValues) {
     if (!firestore || !user) return;
@@ -111,8 +119,14 @@ export default function EditUserPage() {
       address: values.address,
       photoURL: values.photoURL,
     };
+    // Opções de agenda pelo WhatsApp (campos com ponto: preserva as demais opções do bloco)
+    const payload: Record<string, unknown> = { ...updatedData };
+    if (values.role === 'professional') {
+      payload['agendaWhatsapp.consultar'] = values.agendaConsultar;
+      payload['agendaWhatsapp.incluirTelefoneCliente'] = values.agendaIncluirTelefone;
+    }
 
-    updateDoc(userToUpdateRef, updatedData)
+    updateDoc(userToUpdateRef, payload)
       .then(() => {
         toast({
           title: 'Membro atualizado!',
@@ -124,7 +138,7 @@ export default function EditUserPage() {
         const permissionError = new FirestorePermissionError({
           path: userToUpdateRef.path,
           operation: 'update',
-          requestResourceData: updatedData,
+          requestResourceData: payload,
         });
         errorEmitter.emit('permission-error', permissionError);
         toast({
@@ -413,6 +427,51 @@ export default function EditUserPage() {
               )}
 
 
+
+              {watchedRole === 'professional' && (
+                <div className="space-y-4 rounded-lg border p-4">
+                  <div>
+                    <h3 className="font-semibold">Agenda pelo WhatsApp</h3>
+                    <p className="text-sm text-muted-foreground">
+                      O profissional manda &ldquo;agenda&rdquo;, &ldquo;agenda amanhã&rdquo;, &ldquo;agenda sexta&rdquo; ou &ldquo;próximo cliente&rdquo; para o
+                      WhatsApp da barbearia e recebe a agenda dele. Não gera custo.
+                    </p>
+                  </div>
+                  <FormField
+                    control={form.control}
+                    name="agendaConsultar"
+                    render={({ field }) => (
+                      <FormItem className="flex flex-row items-start space-x-3 space-y-0">
+                        <FormControl>
+                          <Checkbox checked={field.value} onCheckedChange={(v) => field.onChange(v === true)} />
+                        </FormControl>
+                        <div className="space-y-1 leading-none">
+                          <FormLabel>Permitir consultar a agenda pelo WhatsApp</FormLabel>
+                          <FormDescription>Funciona a partir do telefone cadastrado acima.</FormDescription>
+                        </div>
+                      </FormItem>
+                    )}
+                  />
+                  {watchedAgendaConsultar && !(watchedPhone || '').replace(/\D/g, '') && (
+                    <p className="text-sm text-amber-600">Cadastre o telefone (com DDD) do profissional para ele poder consultar a agenda.</p>
+                  )}
+                  <FormField
+                    control={form.control}
+                    name="agendaIncluirTelefone"
+                    render={({ field }) => (
+                      <FormItem className="flex flex-row items-start space-x-3 space-y-0">
+                        <FormControl>
+                          <Checkbox checked={field.value} onCheckedChange={(v) => field.onChange(v === true)} disabled={!watchedAgendaConsultar} />
+                        </FormControl>
+                        <div className="space-y-1 leading-none">
+                          <FormLabel>Incluir o telefone dos clientes na agenda</FormLabel>
+                          <FormDescription>Os números ficam salvos no celular do profissional.</FormDescription>
+                        </div>
+                      </FormItem>
+                    )}
+                  />
+                </div>
+              )}
 
               <div className="flex justify-end gap-2 pt-4">
                 <Button type="button" variant="ghost" asChild>
