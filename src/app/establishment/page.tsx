@@ -24,7 +24,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage, FormDes
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { Building, Loader2, Bot, Sparkles, Clock, Star, DollarSign, Upload, Bell, Palette, Undo2, Globe, Settings2 } from 'lucide-react';
+import { Building, Loader2, Bot, Sparkles, Clock, Star, DollarSign, Upload, Bell, Palette, Undo2, Globe, Settings2, MessageCircle } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
 import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -61,6 +61,13 @@ export interface EstablishmentSettings {
   backgroundImageUrl?: string;
   retargetingActive?: boolean;
   retargetingDays?: number;
+  mensagensWhatsapp?: {
+    lembreteAtivo?: boolean;
+    lembreteMinutos?: number;
+    aniversarioAtivo?: boolean;
+    retencaoAtivo?: boolean;
+    retencaoDias?: number;
+  };
   retargetingTitle?: string;
   retargetingBody?: string;
   quickReplies?: string[];
@@ -118,6 +125,14 @@ const formSchema = z.object({
     required_error: 'O tom de voz é obrigatório.',
   }),
   backgroundImageUrl: z.string().optional().or(z.literal('')),
+  // Mensagens automáticas pelo WhatsApp (enviadas pelo Velo; fora da conversa geram custo de template)
+  mensagensWhatsapp: z.object({
+    lembreteAtivo: z.boolean(),
+    lembreteMinutos: z.coerce.number().min(30, { message: 'Mínimo de 30 minutos.' }).max(1440, { message: 'Máximo de 24 horas.' }),
+    aniversarioAtivo: z.boolean(),
+    retencaoAtivo: z.boolean(),
+    retencaoDias: z.coerce.number().min(7, { message: 'Mínimo de 7 dias.' }).max(365, { message: 'Máximo de 365 dias.' }),
+  }).optional(),
   retargetingActive: z.boolean().optional(),
   retargetingDays: z.coerce.number().min(1, { message: 'O valor mínimo é 1 dia.' }).optional(),
   retargetingTitle: z.string().optional(),
@@ -188,6 +203,7 @@ export default function EstablishmentPage() {
     businessCategory: 'barbershop',
     businessTone: 'friendly',
     retargetingActive: false,
+    mensagensWhatsapp: { lembreteAtivo: false, lembreteMinutos: 60, aniversarioAtivo: false, retencaoAtivo: false, retencaoDias: 45 },
     retargetingDays: 30,
     retargetingTitle: 'Saudades de você! 👋',
     retargetingBody: 'Já faz [DIAS] dias desde a sua última visita. Acreditamos que já está na hora de dar aquele trato no visual! Toque aqui para agendar.',
@@ -235,6 +251,13 @@ export default function EstablishmentPage() {
         businessCategory: settings.businessCategory || 'barbershop',
         businessTone: settings.businessTone || 'friendly',
         retargetingActive: settings.retargetingActive === undefined ? false : settings.retargetingActive,
+        mensagensWhatsapp: {
+          lembreteAtivo: settings.mensagensWhatsapp?.lembreteAtivo === true,
+          lembreteMinutos: settings.mensagensWhatsapp?.lembreteMinutos ?? 60,
+          aniversarioAtivo: settings.mensagensWhatsapp?.aniversarioAtivo === true,
+          retencaoAtivo: settings.mensagensWhatsapp?.retencaoAtivo === true,
+          retencaoDias: settings.mensagensWhatsapp?.retencaoDias ?? 45,
+        },
         retargetingDays: settings.retargetingDays === undefined ? 30 : settings.retargetingDays,
         retargetingTitle: settings.retargetingTitle || 'Saudades de você! 👋',
         retargetingBody: settings.retargetingBody || 'Já faz [DIAS] dias desde a sua última visita. Acreditamos que já está na hora de dar aquele trato no visual! Toque aqui para agendar.',
@@ -1451,6 +1474,87 @@ export default function EstablishmentPage() {
                     )}
                   />
 */}
+                </CardContent>
+              </Card>
+              <Card>
+                <CardHeader>
+                  <CardTitle className="font-headline flex items-center gap-2">
+                    <MessageCircle className="h-5 w-5" /> Mensagens automáticas pelo WhatsApp
+                  </CardTitle>
+                  <CardDescription>
+                    Enviadas pelo WhatsApp do estabelecimento. Quando o cliente não conversou com vocês nas últimas 24 horas,
+                    a mensagem usa um modelo oficial do WhatsApp, que gera custo por envio (debitado dos créditos). Se o cliente
+                    tiver conversado, o envio não tem custo. O cliente pode responder PARAR para não receber mais.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-6">
+                  <FormField
+                    control={form.control}
+                    name="mensagensWhatsapp.lembreteAtivo"
+                    render={({ field }) => (
+                      <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
+                        <div className="space-y-0.5">
+                          <FormLabel className="text-base">Lembrete antes do horário</FormLabel>
+                          <FormDescription>Avisa o cliente antes do horário agendado. Uma mensagem por agendamento.</FormDescription>
+                        </div>
+                        <FormControl><Switch checked={!!field.value} onCheckedChange={field.onChange} /></FormControl>
+                      </FormItem>
+                    )}
+                  />
+                  {form.watch('mensagensWhatsapp.lembreteAtivo') && (
+                    <FormField
+                      control={form.control}
+                      name="mensagensWhatsapp.lembreteMinutos"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Antecedência do lembrete (minutos)</FormLabel>
+                          <FormControl><Input type="number" min={30} max={1440} step={15} {...field} /></FormControl>
+                          <FormDescription>Ex.: 60 = uma hora antes. Quem agendar dentro desse prazo não recebe lembrete.</FormDescription>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  )}
+                  <FormField
+                    control={form.control}
+                    name="mensagensWhatsapp.aniversarioAtivo"
+                    render={({ field }) => (
+                      <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
+                        <div className="space-y-0.5">
+                          <FormLabel className="text-base">Feliz aniversário</FormLabel>
+                          <FormDescription>Enviada às 9h no dia do aniversário, para clientes com data de nascimento cadastrada.</FormDescription>
+                        </div>
+                        <FormControl><Switch checked={!!field.value} onCheckedChange={field.onChange} /></FormControl>
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="mensagensWhatsapp.retencaoAtivo"
+                    render={({ field }) => (
+                      <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
+                        <div className="space-y-0.5">
+                          <FormLabel className="text-base">Retenção de clientes</FormLabel>
+                          <FormDescription>Convida para um novo horário quem completa o número de dias abaixo sem voltar e sem horário marcado. Uma vez por ausência.</FormDescription>
+                        </div>
+                        <FormControl><Switch checked={!!field.value} onCheckedChange={field.onChange} /></FormControl>
+                      </FormItem>
+                    )}
+                  />
+                  {form.watch('mensagensWhatsapp.retencaoAtivo') && (
+                    <FormField
+                      control={form.control}
+                      name="mensagensWhatsapp.retencaoDias"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Dias sem visita</FormLabel>
+                          <FormControl><Input type="number" min={7} max={365} {...field} /></FormControl>
+                          <FormDescription>A mensagem sai no dia em que o cliente completa esse número de dias desde a última visita.</FormDescription>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  )}
                 </CardContent>
               </Card>
             </TabsContent>
