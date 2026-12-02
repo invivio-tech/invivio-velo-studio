@@ -290,7 +290,7 @@ export default function SubscriberForm({ isOpen, setIsOpen, membership, onSave }
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Status</FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value}>
+                    <Select onValueChange={(v) => { if (v) field.onChange(v); }} value={field.value}>
                       <FormControl>
                         <SelectTrigger>
                           <SelectValue />
