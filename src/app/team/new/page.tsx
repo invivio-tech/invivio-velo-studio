@@ -272,7 +272,7 @@ export default function NewUserPage() {
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Função do Usuário</FormLabel>
-                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                    <Select onValueChange={(v) => { if (v) field.onChange(v); }} value={field.value}>
                       <FormControl>
                         <SelectTrigger>
                           <SelectValue placeholder="Selecione uma função" />

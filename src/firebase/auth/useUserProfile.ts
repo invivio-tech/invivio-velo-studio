@@ -20,6 +20,11 @@ export interface UserProfile {
   loyaltyPoints?: number;
   fcmTokens?: string[];
   notificationsEnabled?: boolean;
+  /** Agenda do profissional pelo WhatsApp (só o admin altera). */
+  agendaWhatsapp?: {
+    consultar?: boolean;
+    incluirTelefoneCliente?: boolean;
+  };
 }
 
 export function useUserProfile() {

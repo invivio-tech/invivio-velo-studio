@@ -43,6 +43,11 @@ export function SubscriptionGuard({ children }: SubscriptionGuardProps) {
     return <>{children}</>;
   }
 
+  // Aviso de fatura e bloqueio só para clientes com cobrança ativa (definida no Velo Admin)
+  if (settings?.billingEnforced !== true) {
+    return <>{children}</>;
+  }
+
   const isExplicitlySuspended = 
     settings?.status === 'suspended' || 
     settings?.subscriptionStatus === 'suspended' || 

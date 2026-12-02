@@ -261,7 +261,7 @@ export default function ServiceForm({ isOpen, setIsOpen, service, onSave }: Serv
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Categoria</FormLabel>
-                      <Select onValueChange={field.onChange} defaultValue={field.value} disabled={areCategoriesLoading}>
+                      <Select onValueChange={(v) => { if (v) field.onChange(v); }} value={field.value} disabled={areCategoriesLoading}>
                         <FormControl>
                           <SelectTrigger>
                             <SelectValue placeholder={areCategoriesLoading ? 'Carregando...' : 'Selecione uma categoria'} />
