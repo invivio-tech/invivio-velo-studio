@@ -368,7 +368,8 @@ export default function EditUserPage() {
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Função do Usuário</FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value}>
+                    {/* O Select dispara troca para "" quando o formulário recarrega (form.reset): ignorar vazio */}
+                    <Select onValueChange={(v) => { if (v) field.onChange(v); }} value={field.value}>
                       <FormControl>
                         <SelectTrigger>
                           <SelectValue placeholder="Selecione uma função" />
