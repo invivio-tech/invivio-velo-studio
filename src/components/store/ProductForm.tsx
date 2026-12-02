@@ -240,7 +240,7 @@ export default function ProductForm({ initialData, onSave }: ProductFormProps) {
             render={({ field }) => (
               <FormItem>
                 <FormLabel>Categoria</FormLabel>
-                <Select onValueChange={field.onChange} value={field.value} disabled={areCategoriesLoading}>
+                <Select onValueChange={(v) => { if (v) field.onChange(v); }} value={field.value} disabled={areCategoriesLoading}>
                   <FormControl>
                     <SelectTrigger>
                       <SelectValue placeholder="Selecione uma categoria" />
